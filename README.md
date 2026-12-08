@@ -2,7 +2,7 @@
 
 Clone VMs locally, move them between paired Unraid hosts, or keep scheduled ZFS replicas on another host. unMotion provides preflight checks, transfer progress, CPU compatibility preparation and guarded ownership in the Unraid web interface.
 
-**Stable release: [0.5.3](https://github.com/rtho782/unmotion/releases/tag/0.5.3).** Community Apps and both plugin feeds offer this version, displayed in Plugins as **2026.12.07.01-0.5.3**. Beta installations keep their opt-in channel for future prereleases. Live controls retain beta labels in the interface; software-TPM support remains experimental within its documented scope.
+**Stable release: [0.5.4](https://github.com/rtho782/unmotion/releases/tag/0.5.4).** Community Apps and both plugin feeds offer this version, displayed in Plugins as **2026.12.08.01-0.5.4**. Beta installations keep their opt-in channel for future prereleases. Live controls retain beta labels in the interface; software-TPM support remains experimental within its documented scope.
 
 [Plugin source](https://github.com/rtho782/unmotion) · [Releases](https://github.com/rtho782/unmotion/releases) · [Help and bug reports](https://github.com/rtho782/unmotion/issues)
 
@@ -24,8 +24,8 @@ Requires **Unraid 7.3.2 or later**, VM Manager, sufficient storage/RAM and SSH c
 
 | Channel | Version | Installation |
 | --- | --- | --- |
-| Stable / Community Apps | [0.5.3](https://github.com/rtho782/unmotion/releases/tag/0.5.3) | [Stable installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-stable/unmotion.plg) |
-| Beta feed — retains future opt-in | [0.5.3 stable](https://github.com/rtho782/unmotion/releases/tag/0.5.3) | [Beta-channel installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-beta/unmotion.plg) |
+| Stable / Community Apps | [0.5.4](https://github.com/rtho782/unmotion/releases/tag/0.5.4) | [Stable installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-stable/unmotion.plg) |
+| Beta feed — retains future opt-in | [0.5.4 stable](https://github.com/rtho782/unmotion/releases/tag/0.5.4) | [Beta-channel installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-beta/unmotion.plg) |
 
 1. Install through **Apps**, or paste the chosen installer URL into **Plugins → Install Plugin**. Keep the installed descriptor named **unmotion.plg**.
 2. Open **Settings → unMotion** on each host. Review image storage, zvol parent and ISO paths; pool names may differ between hosts.
@@ -48,11 +48,11 @@ Discovery uses Avahi/mDNS on the local network. Enable discovery on both hosts a
 
 ### Upgrading from an older version
 
-Pause replication and finish/reconcile active work and cleanup before updating through **Plugins → Check for Updates → Update**. Refresh unMotion afterward and verify pairing/native-hook readiness. Update **both** hosts to 0.5.3 before attempting live moves.
+Pause replication and finish/reconcile active work and cleanup before updating through **Plugins → Check for Updates → Update**. Refresh unMotion afterward and verify pairing/native-hook readiness. Update **both** hosts to 0.5.4 before attempting live moves.
 
-Normal completed destinations need no shutdown just to update unMotion. 0.5.3 changes fencing code and adds no hot transition for older still-managed owners with different fence bytes. Active recovery-managed VMs require shutdown. Read the specific Plugins-console refusal rather than deleting ownership records. See [update guidance](https://github.com/rtho782/unmotion/blob/main/docs/PLUGIN-UPDATES.md#running-migrated-vms-during-an-update).
+Normal completed destinations need no shutdown just to update unMotion. 0.5.4 changes fencing code and adds no hot transition for older still-managed owners with different fence bytes. Active recovery-managed VMs require shutdown. Read the specific Plugins-console refusal rather than deleting ownership records. See [update guidance](https://github.com/rtho782/unmotion/blob/main/docs/PLUGIN-UPDATES.md#running-migrated-vms-during-an-update).
 
-Protocol **7** is unchanged since 0.4.2. Otherwise-supported ordinary operations keep their capability gates; live migration needs matching 0.5.3 and explicit native trust. Older settled owners can normalize after both upgraded peers prove completion, but unproven historical data is not retroactively deleted. Old queued guarded jobs must be resolved before creating fresh native jobs.
+Protocol **7** is unchanged since 0.4.2. Otherwise-supported ordinary operations keep their capability gates; live migration needs matching 0.5.4 and explicit native trust. Older settled owners can normalize after both upgraded peers prove completion, but unproven historical data is not retroactively deleted. Old queued guarded jobs must be resolved before creating fresh native jobs.
 
 For **0.4.1 or earlier**, finish/remove old prepared or partial transfers while both hosts still run compatible versions, then perform a coordinated update. Never fabricate reservations or delete ownership/partial data to bypass a blocker. Updates preserve settings, pairing and recovery records. unMotion does not restart VM Manager automatically.
 
@@ -76,15 +76,17 @@ Child datasets or unrelated contents select sparse file transfer rather than who
 
 <a id="live-migration--stable-050-baseline"></a>
 
-Both hosts need matching **0.5.3**, reciprocal pairing and verified native hooks. Enable **Settings → unMotion → Native live migration trust** on **both**. Temporary system-libvirt/forwarding access is administrator-equivalent, not a per-VM/path sandbox; use it only between trusted administrators. Permanent pairing keys remain restricted. Disposable live-job keys are source-address/expiry bound, revoked after use, and exact sessions are closed. No custom Go payload relay, RPC inspector or extra application-controlled pause is used.
+Both hosts need matching **0.5.4**, reciprocal pairing and verified native hooks. Enable **Settings → unMotion → Native live migration trust** on **both**. Temporary system-libvirt/forwarding access is administrator-equivalent, not a per-VM/path sandbox; use it only between trusted administrators. Permanent pairing keys remain restricted. Disposable live-job keys are source-address/expiry bound, revoked after use, and exact sessions are closed. No custom Go payload relay, RPC inspector or extra application-controlled pause is used.
 
 Select **SSH encryption** in Settings: **AES-128-GCM** is the default, with **AES-256-GCM** available for outgoing live, Cold/Warm Move and replication SSH connections. Live jobs pin their choice; existing sessions do not change. There is no silent fallback or plaintext option. Hardware and workload determine performance; AES-256 is not invariably slower.
 
 The reviewed stack uses **libvirt 12.2.0**, matching QEMU, and the same exact versioned Q35/i440fx machine. Use an active compatible custom CPU from the same vendor. The complete active CPU/nested contract is freshly validated at the destination; physical generation alone neither approves nor rejects a move. Changing next-boot XML requires a full stop/start before it takes effect. Cold/Warm Move do not require a common mode and can support otherwise-compatible Intel/AMD guests.
 
-Supported storage is **one to sixteen independent raw/qcow2 files or whole raw zvols**, including mixed guests, on direct local pool paths, with explicit cache `none`, `directsync` or `writeback`. Full copy preserves writeback without `--unsafe`. Zvols remain zvols with full destination reservations; files stay sparse. Capacity combines objects sharing a pool, allocation overhead, quota limits and 20% headroom. Other workloads and retained failed/blocked copies still consume capacity.
+Supported storage is **one to sixteen independent raw/qcow2 files or whole raw zvols**, including mixed guests, on direct local pool paths, with explicit cache `none`, `directsync` or `writeback`. Full copy preserves writeback without `--unsafe`. Zvols remain zvols with full destination reservations; files stay sparse. Capacity combines objects sharing a pool, allocation overhead, quota limits and 20% headroom. Other workloads and retained failed/blocked copies still consume capacity. A source `/mnt/user` disk is eligible only if the running QEMU already holds the same unique, verified backing file. Destination disk XML always uses direct pool paths; ambiguous backing and unresolved FUSE I/O remain excluded.
 
 BIOS and reviewed UEFI are supported, including the [validated numeric OVMF PCI MMIO setting](https://github.com/rtho782/unmotion/blob/main/docs/OVMF-FIRMWARE.md). Software TPM 2.0 (`tpm-tis`/`tpm-crb`) uses native state transfer into independent job/UUID-scoped state, requiring freshly matching swtpm/libtpms builds. No shared TPM disk is required. External/passthrough TPMs, TPM1.2 and encrypted/custom-profile backends are excluded. Keep recovery keys and test protected boot; Windows Server 2025 Core/TPM-only BitLocker is qualified, not every Windows/PCR/PIN profile.
+
+The standard internal `qemu-vdagent` clipboard channel can live-migrate on active **Q35/i440fx machine type 10.1 or newer**. An older machine requires a full stop/start after changing type, or use a supported Cold/Warm Move. Reconnect the VNC console on the destination.
 
 Passthrough USB/PCI/GPU, backing chains, native ZFS-encrypted zvols, unrelated block devices, huge pages, advanced CPU tuning and active recovery/replication-managed guests are excluded. Equivalent physical networking and guest VLAN/IP settings remain your responsibility. Intel nesting needs fresh validation on both hosts; AMD nested live migration remains blocked. unMotion does not change host KVM module settings.
 
@@ -96,7 +98,7 @@ After confirmed completion the destination is an ordinary VM, without reboot/man
 
 **Request cancellation** uses libvirt abort, not forced guest shutdown. After an interruption, use **Reconcile** on the source once its worker/native job has stopped and both hosts are reachable. A missing host, absent job record or paused receiver is not ownership proof. Ambiguous outcomes stay fenced for review; reconciliation does not automatically boot a stopped source. Never manually resume an incoming VM or boot a retained source to bypass ownership.
 
-See [full live requirements](https://github.com/rtho782/unmotion/blob/main/docs/LIVE-MIGRATION-BETA.md), [trust model](https://github.com/rtho782/unmotion/blob/main/docs/NATIVE-TRUSTED-MIGRATION.md) and [0.5.3 qualification and limits](https://github.com/rtho782/unmotion/blob/main/docs/QUALIFICATION-0.5.3.md).
+See [full live requirements](https://github.com/rtho782/unmotion/blob/main/docs/LIVE-MIGRATION-BETA.md), [trust model](https://github.com/rtho782/unmotion/blob/main/docs/NATIVE-TRUSTED-MIGRATION.md) and [0.5.4 qualification and limits](https://github.com/rtho782/unmotion/blob/main/docs/DEVELOPMENT-0.5.4.md).
 
 ### CPU compatibility and defaults
 
@@ -145,7 +147,7 @@ After retirement completes, create a new cycle for the same VM/destination. It g
 
 ## Updates and support
 
-Use **Plugins → Check for Updates → Update** and the coordinated precautions above. Both feeds offer **0.5.3**; beta installations retain their opt-in URL. To change tracks, install the chosen feed URL through **Plugins → Install Plugin**, keeping the descriptor named **unmotion.plg**.
+Use **Plugins → Check for Updates → Update** and the coordinated precautions above. Both feeds offer **0.5.4**; beta installations retain their opt-in URL. To change tracks, install the chosen feed URL through **Plugins → Install Plugin**, keeping the descriptor named **unmotion.plg**.
 
 Choose **Report a problem** on a migration/clone job, including failed/stuck jobs. Review/edit the anonymised job logs, VM/storage metadata and available specifications for both hosts, then download/copy. Redaction is best-effort; review filenames, paths and logs before public sharing. **Open GitHub issue draft** uploads nothing: sign in, attach/paste the reviewed report and submit yourself. Without GitHub, save the report and share it with someone helping you.
 
