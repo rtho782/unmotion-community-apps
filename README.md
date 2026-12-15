@@ -2,7 +2,7 @@
 
 Clone VMs locally, move them between paired Unraid hosts, or keep scheduled ZFS replicas on another host. unMotion provides preflight checks, transfer progress, CPU compatibility preparation and guarded ownership in the Unraid web interface.
 
-**Stable release: [0.5.4](https://github.com/rtho782/unmotion/releases/tag/0.5.4).** Community Apps and both plugin feeds offer this version, displayed in Plugins as **2026.12.08.01-0.5.4**. Beta installations keep their opt-in channel for future prereleases. Live controls retain beta labels in the interface; software-TPM support remains experimental within its documented scope.
+**Stable release: [0.5.5](https://github.com/rtho782/unmotion/releases/tag/0.5.5).** Community Apps and both plugin feeds offer this version, displayed in Plugins as **2026.12.15.01-0.5.5**. Beta installations keep their opt-in channel for future prereleases. Live controls retain beta labels in the interface; software-TPM support remains experimental within its documented scope.
 
 [Plugin source](https://github.com/rtho782/unmotion) · [Releases](https://github.com/rtho782/unmotion/releases) · [Help and bug reports](https://github.com/rtho782/unmotion/issues)
 
@@ -20,12 +20,14 @@ Clone VMs locally, move them between paired Unraid hosts, or keep scheduled ZFS 
 
 ## Install and set up
 
-Requires **Unraid 7.3.2 or later**, VM Manager, sufficient storage/RAM and SSH connectivity. Local cloning needs no paired host. Live migration additionally requires the reviewed matching virtualization stack below.
+Requires **Unraid 7.3.2 or later**, VM Manager, user shares, sufficient storage/RAM and SSH connectivity. Local cloning needs no paired host. Live migration additionally requires the reviewed matching virtualization stack below.
+
+**Storage:** Leave `/mnt/user/appdata/unmotion` free. unMotion creates its private folder when the array and user shares are online. It will refuse an unrecognised folder, even if empty. Keep each host’s folder on one local volume, outside Mover transfers. Do not share it between hosts.
 
 | Channel | Version | Installation |
 | --- | --- | --- |
-| Stable / Community Apps | [0.5.4](https://github.com/rtho782/unmotion/releases/tag/0.5.4) | [Stable installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-stable/unmotion.plg) |
-| Beta feed — retains future opt-in | [0.5.4 stable](https://github.com/rtho782/unmotion/releases/tag/0.5.4) | [Beta-channel installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-beta/unmotion.plg) |
+| Stable / Community Apps | [0.5.5](https://github.com/rtho782/unmotion/releases/tag/0.5.5) | [Stable installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-stable/unmotion.plg) |
+| Beta feed — retains future opt-in | [0.5.5 stable](https://github.com/rtho782/unmotion/releases/tag/0.5.5) | [Beta-channel installer](https://raw.githubusercontent.com/rtho782/unmotion/plugin-beta/unmotion.plg) |
 
 1. Install through **Apps**, or paste the chosen installer URL into **Plugins → Install Plugin**. Keep the installed descriptor named **unmotion.plg**.
 2. Open **Settings → unMotion** on each host. Review image storage, zvol parent and ISO paths; pool names may differ between hosts.
@@ -48,11 +50,13 @@ Discovery uses Avahi/mDNS on the local network. Enable discovery on both hosts a
 
 ### Upgrading from an older version
 
-Pause replication and finish/reconcile active work and cleanup before updating through **Plugins → Check for Updates → Update**. Refresh unMotion afterward and verify pairing/native-hook readiness. Update **both** hosts to 0.5.4 before attempting live moves.
+**Back up flash and `appdata/unmotion` together.** Flash holds configuration and start controls. Appdata holds the current replication checkpoints and replica inventories. Restore matching backups on the original host; never substitute an empty folder or downgrade after conversion. See [storage and recovery](https://github.com/rtho782/unmotion/blob/main/docs/APPDATA.md).
 
-Normal completed destinations need no shutdown just to update unMotion. 0.5.4 changes fencing code and adds no hot transition for older still-managed owners with different fence bytes. Active recovery-managed VMs require shutdown. Read the specific Plugins-console refusal rather than deleting ownership records. See [update guidance](https://github.com/rtho782/unmotion/blob/main/docs/PLUGIN-UPDATES.md#running-migrated-vms-during-an-update).
+Pause replication, finish any outstanding work and back up both hosts. On each host use **Plugins → Check for Updates → Update**, then refresh unMotion. Verify pairing, native start controls, existing policies and incoming replicas before resuming. The first write converts an older checkpoint without requiring a new full copy. See [upgrade and replication test results](https://github.com/rtho782/unmotion/blob/main/docs/QUALIFICATION-0.5.5.md).
 
-Protocol **7** is unchanged since 0.4.2. Otherwise-supported ordinary operations keep their capability gates; live migration needs matching 0.5.4 and explicit native trust. Older settled owners can normalize after both upgraded peers prove completion, but unproven historical data is not retroactively deleted. Old queued guarded jobs must be resolved before creating fresh native jobs.
+Normal completed destinations need no shutdown just to update unMotion. A still-managed owner needs compatible start controls and its original admission. Active recovery-managed VMs require shutdown. Read the specific Plugins-console refusal rather than deleting ownership records. See [update guidance](https://github.com/rtho782/unmotion/blob/main/docs/PLUGIN-UPDATES.md#running-migrated-vms-during-an-update).
+
+Protocol **7** is unchanged since 0.4.2. Otherwise-supported ordinary operations keep their capability gates; live migration needs matching 0.5.5 and explicit native trust. Older settled owners can normalize after both upgraded peers prove completion, but unproven historical data is not retroactively deleted. Old queued guarded jobs must be resolved before creating fresh native jobs.
 
 For **0.4.1 or earlier**, finish/remove old prepared or partial transfers while both hosts still run compatible versions, then perform a coordinated update. Never fabricate reservations or delete ownership/partial data to bypass a blocker. Updates preserve settings, pairing and recovery records. unMotion does not restart VM Manager automatically.
 
@@ -76,7 +80,7 @@ Child datasets or unrelated contents select sparse file transfer rather than who
 
 <a id="live-migration--stable-050-baseline"></a>
 
-Both hosts need matching **0.5.4**, reciprocal pairing and verified native hooks. Enable **Settings → unMotion → Native live migration trust** on **both**. Temporary system-libvirt/forwarding access is administrator-equivalent, not a per-VM/path sandbox; use it only between trusted administrators. Permanent pairing keys remain restricted. Disposable live-job keys are source-address/expiry bound, revoked after use, and exact sessions are closed. No custom Go payload relay, RPC inspector or extra application-controlled pause is used.
+Both hosts need matching **0.5.5**, reciprocal pairing and verified native hooks. Enable **Settings → unMotion → Native live migration trust** on **both**. Temporary system-libvirt/forwarding access is administrator-equivalent, not a per-VM/path sandbox; use it only between trusted administrators. Permanent pairing keys remain restricted. Disposable live-job keys are source-address/expiry bound, revoked after use, and exact sessions are closed. No custom Go payload relay, RPC inspector or extra application-controlled pause is used.
 
 Select **SSH encryption** in Settings: **AES-128-GCM** is the default, with **AES-256-GCM** available for outgoing live, Cold/Warm Move and replication SSH connections. Live jobs pin their choice; existing sessions do not change. There is no silent fallback or plaintext option. Hardware and workload determine performance; AES-256 is not invariably slower.
 
@@ -147,11 +151,11 @@ After retirement completes, create a new cycle for the same VM/destination. It g
 
 ## Updates and support
 
-Use **Plugins → Check for Updates → Update** and the coordinated precautions above. Both feeds offer **0.5.4**; beta installations retain their opt-in URL. To change tracks, install the chosen feed URL through **Plugins → Install Plugin**, keeping the descriptor named **unmotion.plg**.
+Use **Plugins → Check for Updates → Update** and the coordinated precautions above. Both feeds offer **0.5.5**; beta installations retain their opt-in URL. To change tracks, install the chosen feed URL through **Plugins → Install Plugin**, keeping the descriptor named **unmotion.plg**.
 
-Choose **Report a problem** on a migration/clone job, including failed/stuck jobs. Review/edit the anonymised job logs, VM/storage metadata and available specifications for both hosts, then download/copy. Redaction is best-effort; review filenames, paths and logs before public sharing. **Open GitHub issue draft** uploads nothing: sign in, attach/paste the reviewed report and submit yourself. Without GitHub, save the report and share it with someone helping you.
+Save logs you need before rebooting; new worker logs are kept in RAM. Choose **Report a problem** on a migration/clone job, including failed/stuck jobs. Review/edit the anonymised job logs, VM/storage metadata and available specifications for both hosts, then download/copy. Redaction is best-effort; review filenames, paths and logs before public sharing. **Open GitHub issue draft** uploads nothing: sign in, attach/paste the reviewed report and submit yourself. Without GitHub, save the report and share it with someone helping you.
 
-For a failed preparation proven never to have copied storage, **Archive failed record** removes the active entry and preserves logs locally. Copied/partial storage needs a separate confirmed cleanup. Dialogs show progress during fresh checks; VM refreshes retain unchanged details. If browser login expires, reload/sign in; server-side jobs continue.
+For a failed preparation proven never to have copied storage, **Archive failed record** removes the active entry and preserves its metadata locally. Copied/partial storage needs a separate confirmed cleanup. Dialogs show progress during fresh checks; VM refreshes retain unchanged details. If browser login expires, reload/sign in; server-side jobs continue.
 
 ## About
 
